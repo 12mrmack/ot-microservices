@@ -54,17 +54,39 @@ const AttendanceForm = ({ values, handleChange, handleSubmit, errors, touched, i
 }
 
 const FormikApp = withFormik({
-  mapPropsToValues({ username, password }) {
-    return { username, password }
+  mapPropsToValues() {
+    return {
+      id: "",
+      status: "",
+      date: ""
+    };
   },
   handleSubmit(values, { props, resetForm, setErrors, setSubmitting }) {
-    console.log(JSON.stringify(values))
+    const payload = {
+      ...values,
+      id: parseInt(values.id) || 0
+    };
+    console.log(JSON.stringify(payload));
     fetch('/attendance/create', {
       method: 'POST',
-      body: JSON.stringify(values),
+      body: JSON.stringify(payload),
       headers: {
-          'Content-Type': 'application/json'
-    }})
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Failed to record attendance');
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log('Attendance recorded successfully:', data);
+      resetForm();
+    })
+    .catch(error => {
+      console.error('Error recording attendance:', error);
+    });
   }
 })(AttendanceForm);
 

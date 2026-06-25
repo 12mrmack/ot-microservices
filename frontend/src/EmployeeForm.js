@@ -133,23 +133,46 @@ const EmployeeForm = ({ values, handleChange, handleSubmit, errors, touched, isS
 }
 
 const FormikApp = withFormik({
-  mapPropsToValues({ username, password }) {
-    return { username, password }
+  mapPropsToValues() {
+    return {
+      id: "",
+      name: "",
+      address: "",
+      email: "",
+      phone_number: "",
+      annual_package: "",
+      job_role: "",
+      status: "",
+      location: "",
+      joining_date: ""
+    };
   },
   handleSubmit(values, { props, resetForm, setErrors, setSubmitting }) {
+    const payload = {
+      ...values,
+      annual_package: parseFloat(values.annual_package) || 0
+    };
     fetch('/employee/create', {
       method: 'POST',
-      body: JSON.stringify(values),
+      body: JSON.stringify(payload),
       headers: {
-          'Content-Type': 'application/json'
-    }})
-    fetch('/notification/send', {
-      method: 'POST',
-      body: JSON.stringify(values),
-      headers: {
-          'Content-Type': 'application/json'
-    }})
-    console.log(JSON.stringify(values))
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Failed to create employee');
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log('Employee created successfully:', data);
+      resetForm();
+    })
+    .catch(error => {
+      console.error('Error creating employee:', error);
+    });
+    console.log(JSON.stringify(payload));
   }
 })(EmployeeForm);
 

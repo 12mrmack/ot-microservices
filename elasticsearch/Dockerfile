@@ -1,4 +1,4 @@
-FROM docker.elastic.co/elasticsearch/elasticsearch:8.4.3
+FROM docker.elastic.co/elasticsearch/elasticsearch:8.6.2
 
 ENV ES_JAVA_OPTS "-Xms512m -Xmx1024m"
 

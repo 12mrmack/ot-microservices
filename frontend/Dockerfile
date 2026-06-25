@@ -1,20 +1,17 @@
-FROM node:16.15.1
+FROM node:16-bullseye AS builder
 
 MAINTAINER Opstree Solutions
 
 COPY . /app
-
 WORKDIR /app/
-
-RUN apt-get update -y && \
-    apt-get install git -y
-
-RUN npm install 
-
+RUN apt-get update -y && apt-get install git -y
+RUN npm install
 RUN npm run build
 
-RUN yarn global add serve
+FROM nginx:alpine
+COPY --from=builder /app/build /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/nginx.conf
 
 EXPOSE 3000
 
-ENTRYPOINT ["serve", "-s", "build"]
+CMD ["nginx", "-g", "daemon off;"]

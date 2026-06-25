@@ -5,6 +5,7 @@ services:
   empms-es:
     build:
       context: elasticsearch/
+    image: 12mrmack/empms-es:v1
     volumes:
       - type: bind
         source: ./elasticsearch/elasticsearch.yml
@@ -18,17 +19,15 @@ services:
       - "9300:9300"
     environment:
       ES_JAVA_OPTS: "-Xmx512m -Xms512m"
-      ELASTIC_PASSWORD: elastic
     networks:
       - ot-microservices
 
   kibana:
-    image: docker.elastic.co/kibana/kibana:8.4.3
+    image: docker.elastic.co/kibana/kibana:8.6.2
     ports:
       - 5601:5601
     environment:
       ELASTICSEARCH_HOSTS: '["http://empms-es:9200"]'
-      ELASTICSEARCH_SERVICEACCOUNTTOKEN: AAEAAWVsYXN0aWMva2liYW5hL2tpYmFuYToxa0pGUEs3WVRINmQwaG5JZ29NN21n
     depends_on:
       - empms-es
     networks:
@@ -37,8 +36,9 @@ services:
   empms-db:
     build:
       context: mysql/
+    image: 12mrmack/empm-db:v1
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - type: volume
         source: mysql
@@ -52,6 +52,9 @@ services:
   empms-attendance:
     build:
       context: attendance/
+    image: 12mrmack/empms-attendance:v1
+    ports:
+      - "8081:8081"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.empms-attendance.rule=Host(`ot-microservices.opstree.com`) && PathPrefix(`/attendance/`)"
@@ -73,6 +76,9 @@ services:
   empms-salary:
     build:
       context: salary/
+    image: 12mrmack/empms-salary:v1
+    ports:
+      - "8084:8080"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.empms-salary.rule=Host(`ot-microservices.opstree.com`) && PathPrefix(`/salary/`)"
@@ -91,6 +97,9 @@ services:
   empms-employee:
     build:
       context: employee/
+    image: 12mrmack/empms-employee:v1
+    ports:
+      - "8083:8083"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.empms-employee.rule=Host(`ot-microservices.opstree.com`) && PathPrefix(`/employee/`)"
@@ -109,9 +118,28 @@ services:
     depends_on:
       - empms-es
 
+  empms-notification:
+    build:
+      context: notification/
+    image: 12mrmack/empms-notification:v1
+    volumes:
+      - type: bind
+        source: ./notification/config.yaml
+        target: /app/config.yaml
+        read_only: true
+    environment:
+      CONFIG_FILE: "/app/config.yaml"
+    networks:
+      - ot-microservices
+    depends_on:
+      - empms-es
+
   empms-frontend:
     build:
       context: frontend/
+    image: 12mrmack/empms-frontend:v1
+    ports:
+      - "3000:3000"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.empms-frontend.rule=Host(`ot-microservices.opstree.com`) && PathPrefix(`/`)"
@@ -123,14 +151,16 @@ services:
     image: traefik:v2.9
     command:
       - "--api.insecure=true"
-      - "--providers.docker"
       - "--entrypoints.web.address=:80"
-      - "--providers.docker.exposedbydefault=false"
+      - "--providers.file.filename=/etc/traefik/dynamic.yml"
     ports:
       - 80:80
-      - 8080:8080
+      - 8088:8080
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - type: bind
+        source: ./traefik/dynamic.yml
+        target: /etc/traefik/dynamic.yml
+        read_only: true
     depends_on:
       - empms-frontend
       - empms-attendance
